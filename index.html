@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 12 Digital Logic Lab</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dim: rgba(34, 197, 94, 0.16);
+      --warn: #f59e0b;
+      --info: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #052e16;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    button {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--info); }
+    button.primary {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #86efac;
+      font-weight: 600;
+    }
+    button.danger:hover { border-color: #ef4444; color: #fca5a5; }
+
+    .grid-sim {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-sim { grid-template-columns: 1fr; }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 540px;
+      background-image: radial-gradient(#334155 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    svg#wire-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .wire {
+      fill: none;
+      stroke: #64748b;
+      stroke-width: 3.5;
+      cursor: pointer;
+      pointer-events: stroke;
+    }
+
+    .wire.high {
+      stroke: var(--accent);
+      filter: drop-shadow(0 0 5px rgba(34, 197, 94, 0.55));
+    }
+
+    .wire:hover { stroke-width: 5.5; }
+
+    .node {
+      position: absolute;
+      min-width: 106px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      user-select: none;
+      cursor: grab;
+      z-index: 2;
+    }
+
+    .node.selected { border-color: var(--info); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .node-title { font-size: 0.78rem; font-weight: 700; text-align: center; color: var(--muted); }
+    .node-val { font-size: 1.05rem; font-weight: 800; text-align: center; margin-top: 2px; }
+    .node-val.high { color: var(--accent); }
+
+    .pin {
+      position: absolute;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #475569;
+      border: 2px solid #0f172a;
+      cursor: crosshair;
+      z-index: 3;
+    }
+
+    .pin.high { background: var(--accent); }
+    .pin.input { left: -7px; }
+    .pin.output { right: -7px; top: 50%; transform: translateY(-50%); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h3 { margin: 0 0 8px; font-size: 0.98rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 7px;
+      text-align: center;
+    }
+
+    th { background: var(--panel-2); }
+    tr.active-row td { background: var(--accent-dim); font-weight: 700; }
+
+    .kmap-grid {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .kmap-2 { grid-template-columns: 70px repeat(2, 1fr); }
+    .kmap-3 { grid-template-columns: 70px repeat(4, 1fr); }
+
+    .kcell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      background: var(--panel-2);
+      cursor: pointer;
+    }
+
+    .kcell.one {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .khead {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      margin-left: 6px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .toggle-bit {
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .toggle-bit.one { background: var(--accent); color: #052e16; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Chapter 12 Digital Logic Lab</h1>
+      <p>Zero-dependency interactive lab · Gates, Truth Tables, SOP/POS &amp; Gray-Code K-Maps</p>
+    </div>
+    <nav class="tabs" aria-label="Lab sections">
+      <button class="tab-btn active" data-tab="gates">1. Logic Gates Simulator</button>
+      <button class="tab-btn" data-tab="kmap">2. K-Map &amp; Boolean Simplifier</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- TAB 1: LOGIC GATES SIMULATOR -->
+    <section id="view-gates" class="view active">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button class="primary" onclick="addNode('SWITCH')">+ Switch</button>
+          <button class="primary" onclick="addNode('LED')">+ LED</button>
+          <button onclick="addNode('AND')">+ AND</button>
+          <button onclick="addNode('OR')">+ OR</button>
+          <button onclick="addNode('NOT')">+ NOT</button>
+          <button onclick="addNode('NAND')">+ NAND</button>
+          <button onclick="addNode('NOR')">+ NOR</button>
+          <button onclick="addNode('XOR')">+ XOR</button>
+        </div>
+        <div class="divider"></div>
+        <div class="toolbar-group">
+          <span class="muted">Slide Presets:</span>
+          <button onclick="loadPreset('lab_door')">Lab Door (AND)</button>
+          <button onclick="loadPreset('doorbell')">Doorbell (OR)</button>
+          <button onclick="loadPreset('umbrella')">Umbrella (NOT)</button>
+          <button onclick="loadPreset('xor_demo')">XOR Example</button>
+          <button class="danger" onclick="clearCanvas()">Clear</button>
+        </div>
+      </div>
+
+      <div class="grid-sim">
+        <div class="canvas-wrap" id="canvas">
+          <svg id="wire-layer"></svg>
+          <div id="nodes-layer"></div>
+        </div>
+
+        <aside>
+          <div class="card" id="inspector">
+            <h3>Inspector</h3>
+            <p class="muted" id="inspector-desc">Click a switch to toggle 0/1. Click an output pin (right), then an input pin (left) to wire. Click any wire to delete it.</p>
+            <div id="label-editor" style="display:none; margin-bottom:10px;">
+              <label for="node-label-input" class="muted" style="display:block; margin-bottom:4px;">Custom Label (e.g. Matric Card, Lab Time)</label>
+              <input id="node-label-input" type="text" placeholder="Type a name..." style="width:100%; padding:6px 8px; border-radius:7px; border:1px solid var(--border); background:var(--panel-2); color:var(--text);" />
+            </div>
+            <div class="mono" id="inspector-expr" style="margin-bottom:8px;"></div>
+            <div id="inspector-table"></div>
+          </div>
+          <div class="card">
+            <h3>Quick Controls</h3>
+            <p class="muted" style="margin:0;">
+              • <strong>Toggle switch:</strong> Click a Switch node.<br />
+              • <strong>Wire:</strong> Click an output pin, then an input pin.<br />
+              • <strong>Delete:</strong> Click a wire, or select a node and press <span class="mono">Delete</span>.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: K-MAP & BOOLEAN SIMPLIFIER -->
+    <section id="view-kmap" class="view">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span class="muted">Variables:</span>
+          <button id="btn-var-2" class="primary" onclick="setVarCount(2)">2 Vars (A, B)</button>
+          <button id="btn-var-3" onclick="setVarCount(3)">3 Vars (A, B, C)</button>
+        </div>
+        <div class="divider"></div>
+        <div class="toolbar-group">
+          <button onclick="loadKmapPreset('slide_2var')">Slide 2-Var (POS Shorter)</button>
+          <button onclick="loadKmapPreset('slide_3var')">Slide 3-Var (Wrap/Overlap)</button>
+          <button onclick="loadKmapPreset('exit_ticket')">Exit Ticket (011, 111, 110)</button>
+          <button class="danger" onclick="clearTruthTable()">Reset All 0</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Interactive Truth Table <span class="badge">Click F to toggle</span></h3>
+          <div id="tt-container"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3>SOP &amp; POS Expressions</h3>
+            <p style="margin:4px 0;"><strong>SOP (F = 1 rows):</strong> <span class="mono" id="sop-out"></span></p>
+            <p style="margin:4px 0;"><strong>POS (F = 0 rows):</strong> <span class="mono" id="pos-out"></span></p>
+            <p class="muted" id="shorter-note" style="margin:6px 0 0;"></p>
+          </div>
+
+          <div class="card">
+            <h3>Karnaugh Map (Gray Code: 00, 01, 11, 10)</h3>
+            <div id="kmap-container"></div>
+            <p style="margin:10px 0 4px;"><strong>Simplified F:</strong> <span class="mono" id="simp-out"></span></p>
+            <p class="muted" id="compare-out" style="margin:0;"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ---------------- TABS ----------------
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'gates') {
+          renderNodes();
+          renderWires();
+        }
+      });
+    });
+
+    // ---------------- TAB 1: GATES SIMULATOR ----------------
+    const GATE_META = {
+      SWITCH: { inputs: 0, output: true, label: 'Switch', expr: 'Input (0/1)' },
+      LED:    { inputs: 1, output: false, label: 'LED', expr: 'F = A' },
+      NOT:    { inputs: 1, output: true, label: 'NOT', expr: "F = A'" },
+      AND:    { inputs: 2, output: true, label: 'AND', expr: 'F = A · B' },
+      OR:     { inputs: 2, output: true, label: 'OR', expr: 'F = A + B' },
+      NAND:   { inputs: 2, output: true, label: 'NAND', expr: "F = (A · B)'" },
+      NOR:    { inputs: 2, output: true, label: 'NOR', expr: "F = (A + B)'" },
+      XOR:    { inputs: 2, output: true, label: 'XOR', expr: 'F = A ⊕ B' },
+    };
+
+    let nodes = [];
+    let wires = [];
+    let nextId = 1;
+    let selectedNodeId = null;
+    let pendingOutput = null;
+    let dragState = null;
+
+    function addNode(type, x = 140 + (nodes.length % 4) * 130, y = 110 + (nodes.length % 3) * 110, value = 0, label = '') {
+      const id = 'n' + (nextId++);
+      nodes.push({ id, type, x, y, value, label });
+      selectedNodeId = id;
+      evaluateCircuit();
+      renderNodes();
+      renderWires();
+      renderInspector();
+      return id;
+    }
+
+    function connect(fromId, toId, toInputIdx = 0) {
+      wires = wires.filter(w => !(w.toId === toId && w.toInputIdx === toInputIdx));
+      wires.push({ id: 'w' + (nextId++), fromId, toId, toInputIdx });
+      evaluateCircuit();
+      renderNodes();
+      renderWires();
+      renderInspector();
+    }
+
+    function clearCanvas() {
+      nodes = [];
+      wires = [];
+      selectedNodeId = null;
+      pendingOutput = null;
+      renderNodes();
+      renderWires();
+      renderInspector();
+    }
+
+    function loadPreset(name) {
+      clearCanvas();
+      if (name === 'lab_door') {
+        const a = addNode('SWITCH', 60, 120, 1, 'Matric Card');
+        const b = addNode('SWITCH', 60, 260, 1, 'Lab Time');
+        const g = addNode('AND', 270, 185, 0, 'Door Lock');
+        const led = addNode('LED', 480, 185, 0, 'Door Opens');
+        connect(a, g, 0); connect(b, g, 1); connect(g, led, 0);
+      } else if (name === 'doorbell') {
+        const a = addNode('SWITCH', 60, 120, 1, 'Front Door');
+        const b = addNode('SWITCH', 60, 260, 0, 'Back Door');
+        const g = addNode('OR', 270, 185, 0, 'Bell Logic');
+        const led = addNode('LED', 480, 185, 0, 'Bell Rings');
+        connect(a, g, 0); connect(b, g, 1); connect(g, led, 0);
+      } else if (name === 'umbrella') {
+        const a = addNode('SWITCH', 80, 190, 0, 'Raining');
+        const g = addNode('NOT', 270, 190, 0, 'Flip');
+        const led = addNode('LED', 470, 190, 0, 'Leave Umbrella');
+        connect(a, g, 0); connect(g, led, 0);
+      } else if (name === 'xor_demo') {
+        const a = addNode('SWITCH', 60, 120, 1, 'Input A');
+        const b = addNode('SWITCH', 60, 260, 0, 'Input B');
+        const g = addNode('XOR', 270, 185, 0, 'Different?');
+        const led = addNode('LED', 480, 185, 0, 'Output F');
+        connect(a, g, 0); connect(b, g, 1); connect(g, led, 0);
+      }
+      selectedNodeId = nodes[2]?.id || nodes[0]?.id || null;
+      renderNodes();
+      renderWires();
+      renderInspector();
+    }
+
+    function evalGate(type, ins) {
+      const a = ins[0] || 0;
+      const b = ins[1] || 0;
+      switch (type) {
+        case 'SWITCH': return null;
+        case 'LED': return a;
+        case 'NOT': return a ? 0 : 1;
+        case 'AND': return (a && b) ? 1 : 0;
+        case 'OR': return (a || b) ? 1 : 0;
+        case 'NAND': return (a && b) ? 0 : 1;
+        case 'NOR': return (a || b) ? 0 : 1;
+        case 'XOR': return (a !== b) ? 1 : 0;
+      }
+    }
+
+    function evaluateCircuit() {
+      const outputs = {};
+      nodes.forEach(n => { outputs[n.id] = n.type === 'SWITCH' ? (n.value ? 1 : 0) : 0; });
+
+      for (let iter = 0; iter < 6; iter++) {
+        nodes.forEach(n => {
+          if (n.type === 'SWITCH') return;
+          const meta = GATE_META[n.type];
+          const ins = [];
+          for (let i = 0; i < meta.inputs; i++) {
+            const w = wires.find(wr => wr.toId === n.id && wr.toInputIdx === i);
+            ins.push(w ? (outputs[w.fromId] || 0) : 0);
+          }
+          const out = evalGate(n.type, ins);
+          outputs[n.id] = out;
+          n.value = out;
+        });
+      }
+      return outputs;
+    }
+
+    function getPinPos(node, kind, idx = 0) {
+      const meta = GATE_META[node.type];
+      if (kind === 'output') {
+        return { x: node.x + 106, y: node.y + 34 };
+      }
+      const spacing = meta.inputs === 1 ? 34.5 : (idx === 0 ? 22.5 : 46.5);
+      return { x: node.x, y: node.y + spacing };
+    }
+
+    function renderNodes() {
+      const layer = document.getElementById('nodes-layer');
+      layer.innerHTML = '';
+      const outputs = evaluateCircuit();
+
+      nodes.forEach(n => {
+        const meta = GATE_META[n.type];
+        const el = document.createElement('div');
+        el.className = 'node' + (n.id === selectedNodeId ? ' selected' : '');
+        el.style.left = n.x + 'px';
+        el.style.top = n.y + 'px';
+
+        const val = outputs[n.id] || 0;
+        const displayTitle = n.label ? `${meta.label} · ${escapeHtml(n.label)}` : meta.label;
+        el.innerHTML = `
+          <div class="node-title">${displayTitle}</div>
+          <div class="node-val ${val ? 'high' : ''}">${val}</div>
+        `;
+
+        for (let i = 0; i < meta.inputs; i++) {
+          const pin = document.createElement('div');
+          pin.className = 'pin input';
+          pin.style.top = (meta.inputs === 1 ? 28 : (i === 0 ? 16 : 40)) + 'px';
+          pin.title = `Input ${i + 1}`;
+          pin.addEventListener('click', e => {
+            e.stopPropagation();
+            if (pendingOutput && pendingOutput !== n.id) {
+              connect(pendingOutput, n.id, i);
+              pendingOutput = null;
+            }
+          });
+          el.appendChild(pin);
+        }
+
+        if (meta.output) {
+          const outPin = document.createElement('div');
+          outPin.className = 'pin output ' + (val ? 'high' : '') + (pendingOutput === n.id ? ' high' : '');
+          outPin.title = 'Output';
+          outPin.addEventListener('click', e => {
+            e.stopPropagation();
+            pendingOutput = pendingOutput === n.id ? null : n.id;
+            renderNodes();
+          });
+          el.appendChild(outPin);
+        }
+
+        el.addEventListener('mousedown', e => {
+          if (e.target.classList.contains('pin')) return;
+          selectedNodeId = n.id;
+          dragState = { id: n.id, startX: e.clientX, startY: e.clientY, origX: n.x, origY: n.y, moved: false };
+          renderNodes();
+          renderInspector();
+        });
+
+        layer.appendChild(el);
+      });
+    }
+
+    window.addEventListener('mousemove', e => {
+      if (!dragState) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.moved = true;
+      const node = nodes.find(n => n.id === dragState.id);
+      if (!node) return;
+      node.x = Math.max(8, dragState.origX + dx);
+      node.y = Math.max(8, dragState.origY + dy);
+      renderNodes();
+      renderWires();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (dragState && !dragState.moved) {
+        const node = nodes.find(n => n.id === dragState.id);
+        if (node && node.type === 'SWITCH') {
+          node.value = node.value ? 0 : 1;
+          evaluateCircuit();
+          renderNodes();
+          renderWires();
+          renderInspector();
+        }
+      }
+      dragState = null;
+    });
+
+    window.addEventListener('keydown', e => {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId && document.activeElement.tagName !== 'INPUT') {
+        wires = wires.filter(w => w.fromId !== selectedNodeId && w.toId !== selectedNodeId);
+        nodes = nodes.filter(n => n.id !== selectedNodeId);
+        selectedNodeId = null;
+        evaluateCircuit();
+        renderNodes();
+        renderWires();
+        renderInspector();
+      }
+    });
+
+    function renderWires() {
+      const svg = document.getElementById('wire-layer');
+      const outputs = evaluateCircuit();
+      svg.innerHTML = '';
+
+      wires.forEach(w => {
+        const from = nodes.find(n => n.id === w.fromId);
+        const to = nodes.find(n => n.id === w.toId);
+        if (!from || !to) return;
+        const p1 = getPinPos(from, 'output', 0);
+        const p2 = getPinPos(to, 'input', w.toInputIdx);
+        const cx = (p1.x + p2.x) / 2;
+        const d = `M ${p1.x} ${p1.y} C ${cx} ${p1.y}, ${cx} ${p2.y}, ${p2.x} ${p2.y}`;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('class', 'wire ' + (outputs[from.id] ? 'high' : ''));
+        path.addEventListener('click', () => {
+          wires = wires.filter(wr => wr.id !== w.id);
+          evaluateCircuit();
+          renderNodes();
+          renderWires();
+          renderInspector();
+        });
+        svg.appendChild(path);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderInspector() {
+      const node = nodes.find(n => n.id === selectedNodeId);
+      const editorEl = document.getElementById('label-editor');
+      const inputEl = document.getElementById('node-label-input');
+      const exprEl = document.getElementById('inspector-expr');
+      const tableEl = document.getElementById('inspector-table');
+      if (!node) {
+        editorEl.style.display = 'none';
+        exprEl.textContent = '';
+        tableEl.innerHTML = '';
+        return;
+      }
+      editorEl.style.display = 'block';
+      if (document.activeElement !== inputEl) {
+        inputEl.value = node.label || '';
+      }
+      inputEl.oninput = () => {
+        node.label = inputEl.value;
+        renderNodes();
+        renderWires();
+      };
+
+      const meta = GATE_META[node.type];
+      exprEl.textContent = `${meta.label}: ${meta.expr}`;
+
+      if (meta.inputs === 1 && node.type === 'NOT') {
+        tableEl.innerHTML = '<table><tr><th>A</th><th>F</th></tr><tr><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td></tr></table>';
+      } else if (meta.inputs === 2) {
+        const rows = [0, 1, 2, 3].map(i => {
+          const a = (i >> 1) & 1, b = i & 1;
+          const f = evalGate(node.type, [a, b]);
+          return `<tr><td>${a}</td><td>${b}</td><td>${f}</td></tr>`;
+        }).join('');
+        tableEl.innerHTML = `<table><tr><th>A</th><th>B</th><th>F</th></tr>${rows}</table>`;
+      } else {
+        tableEl.innerHTML = '';
+      }
+    }
+
+    // ---------------- TAB 2: K-MAP & BOOLEAN SIMPLIFIER ----------------
+    let varCount = 2;
+    let truthF = [1, 0, 1, 1];
+
+    const GRAY_2 = [0, 1];
+    const GRAY_4 = [0, 1, 3, 2];
+
+    function setVarCount(n) {
+      varCount = n;
+      document.getElementById('btn-var-2').classList.toggle('primary', n === 2);
+      document.getElementById('btn-var-3').classList.toggle('primary', n === 3);
+      truthF = Array(1 << n).fill(0);
+      renderKmapTab();
+    }
+
+    function clearTruthTable() {
+      truthF = Array(1 << varCount).fill(0);
+      renderKmapTab();
+    }
+
+    function loadKmapPreset(name) {
+      if (name === 'slide_2var') {
+        varCount = 2;
+        truthF = [1, 0, 1, 1];
+      } else if (name === 'slide_3var') {
+        varCount = 3;
+        truthF = [0, 0, 1, 1, 0, 0, 1, 0];
+      } else if (name === 'exit_ticket') {
+        varCount = 3;
+        truthF = [0, 0, 0, 1, 0, 0, 1, 1];
+      }
+      document.getElementById('btn-var-2').classList.toggle('primary', varCount === 2);
+      document.getElementById('btn-var-3').classList.toggle('primary', varCount === 3);
+      renderKmapTab();
+    }
+
+    function toggleRow(idx) {
+      truthF[idx] = truthF[idx] ? 0 : 1;
+      renderKmapTab();
+    }
+
+    function bitsToLabel(val, n) {
+      return val.toString(2).padStart(n, '0');
+    }
+
+    function computeSOP() {
+      const vars = varCount === 2 ? ['A', 'B'] : ['A', 'B', 'C'];
+      const terms = [];
+      truthF.forEach((f, idx) => {
+        if (f !== 1) return;
+        const parts = vars.map((v, i) => {
+          const bit = (idx >> (varCount - 1 - i)) & 1;
+          return bit ? v : v + "'";
+        });
+        terms.push(parts.join(''));
+      });
+      return terms.length ? terms.join(' + ') : '0';
+    }
+
+    function computePOS() {
+      const vars = varCount === 2 ? ['A', 'B'] : ['A', 'B', 'C'];
+      const terms = [];
+      truthF.forEach((f, idx) => {
+        if (f !== 0) return;
+        const parts = vars.map((v, i) => {
+          const bit = (idx >> (varCount - 1 - i)) & 1;
+          return bit ? v + "'" : v;
+        });
+        terms.push('(' + parts.join(' + ') + ')');
+      });
+      return terms.length ? terms.join(' · ') : '1';
+    }
+
+    function simplifyKmap() {
+      const ones = [];
+      truthF.forEach((f, idx) => { if (f === 1) ones.push(idx); });
+      if (ones.length === 0) return { expr: '0', termCount: 0 };
+      if (ones.length === truthF.length) return { expr: '1', termCount: 1 };
+
+      const nBits = varCount;
+      let groups = ones.map(m => ({ mask: m, care: 0, members: [m] }));
+      const primes = [];
+
+      function combine(list) {
+        const next = [];
+        const used = new Set();
+        for (let i = 0; i < list.length; i++) {
+          for (let j = i + 1; j < list.length; j++) {
+            const a = list[i], b = list[j];
+            if (a.care !== b.care) continue;
+            const diff = a.mask ^ b.mask;
+            if (diff && (diff & (diff - 1)) === 0) {
+              used.add(i); used.add(j);
+              const care = a.care | diff;
+              const mask = a.mask & ~care;
+              const members = [...new Set([...a.members, ...b.members])].sort((x, y) => x - y);
+              if (!next.some(item => item.mask === mask && item.care === care)) {
+                next.push({ mask, care, members });
+              }
+            }
+          }
+        }
+        list.forEach((item, idx) => { if (!used.has(idx)) primes.push(item); });
+        return next;
+      }
+
+      let current = groups;
+      while (current.length) current = combine(current);
+
+      const uncovered = new Set(ones);
+      const chosen = [];
+
+      ones.forEach(m => {
+        const covering = primes.filter(p => p.members.includes(m));
+        if (covering.length === 1 && !chosen.includes(covering[0])) {
+          chosen.push(covering[0]);
+          covering[0].members.forEach(x => uncovered.delete(x));
+        }
+      });
+
+      while (uncovered.size > 0) {
+        primes.sort((a, b) => {
+          const ca = a.members.filter(x => uncovered.has(x)).length;
+          const cb = b.members.filter(x => uncovered.has(x)).length;
+          return cb - ca;
+        });
+        const best = primes[0];
+        chosen.push(best);
+        best.members.forEach(x => uncovered.delete(x));
+      }
+
+      const vars = varCount === 2 ? ['A', 'B'] : ['A', 'B', 'C'];
+      const terms = chosen.map(p => {
+        const parts = [];
+        for (let i = 0; i < nBits; i++) {
+          const bitPos = nBits - 1 - i;
+          if ((p.care >> bitPos) & 1) continue;
+          const val = (p.mask >> bitPos) & 1;
+          parts.push(val ? vars[i] : vars[i] + "'");
+        }
+        return parts.join('');
+      });
+
+      return { expr: terms.join(' + '), termCount: terms.length };
+    }
+
+    function renderKmapTab() {
+      const vars = varCount === 2 ? ['A', 'B'] : ['A', 'B', 'C'];
+      const cols = varCount === 2 ? GRAY_2 : GRAY_4;
+
+      let ttHtml = '<table><tr>' + vars.map(v => `<th>${v}</th>`).join('') + '<th>F</th></tr>';
+      truthF.forEach((f, idx) => {
+        const bits = bitsToLabel(idx, varCount).split('');
+        ttHtml += `<tr>${bits.map(b => `<td>${b}</td>`).join('')}<td><button class="toggle-bit ${f ? 'one' : ''}" onclick="toggleRow(${idx})">${f}</button></td></tr>`;
+      });
+      ttHtml += '</table>';
+      document.getElementById('tt-container').innerHTML = ttHtml;
+
+      const sop = computeSOP();
+      const pos = computePOS();
+      const onesCount = truthF.filter(x => x === 1).length;
+      const zerosCount = truthF.length - onesCount;
+      document.getElementById('sop-out').textContent = sop;
+      document.getElementById('pos-out').textContent = pos;
+      document.getElementById('shorter-note').textContent =
+        onesCount <= zerosCount
+          ? `SOP is shorter (${onesCount} row(s) with F=1 vs ${zerosCount} row(s) with F=0).`
+          : `POS is shorter (${zerosCount} row(s) with F=0 vs ${onesCount} row(s) with F=1).`;
+
+      const colLabel = varCount === 2 ? 'B' : 'BC';
+      const rowLabel = 'A';
+      let kmHtml = `<div class="kmap-grid ${varCount === 2 ? 'kmap-2' : 'kmap-3'}">`;
+      kmHtml += `<div class="khead">${rowLabel} \ ${colLabel}</div>`;
+      cols.forEach(c => {
+        const cStr = varCount === 2 ? String(c) : c.toString(2).padStart(2, '0');
+        kmHtml += `<div class="khead">${cStr}</div>`;
+      });
+
+      [0, 1].forEach(r => {
+        kmHtml += `<div class="khead">${r}</div>`;
+        cols.forEach(c => {
+          const idx = varCount === 2 ? ((r << 1) | c) : ((r << 2) | c);
+          const val = truthF[idx];
+          kmHtml += `<div class="kcell ${val ? 'one' : ''}" onclick="toggleRow(${idx})">${val}</div>`;
+        });
+      });
+      kmHtml += '</div>';
+      document.getElementById('kmap-container').innerHTML = kmHtml;
+
+      const simp = simplifyKmap();
+      document.getElementById('simp-out').textContent = simp.expr;
+      document.getElementById('compare-out').textContent =
+        `Before: ${onesCount} SOP product term(s) → After: ${simp.termCount} simplified term(s) (fewer gates, lower cost & power).`;
+    }
+
+    // Boot
+    loadPreset('lab_door');
+    loadKmapPreset('slide_2var');
+  </script>
+</body>
+</html>
